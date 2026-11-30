@@ -1,0 +1,22 @@
+name: Publish an IronFlock app
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: IronFlock app key (defaults to the IRONFLOCK_APP_KEY repository variable)
+        type: string
+      branch:
+        description: Branch of the IronFlock repository to build
+        type: string
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: IronFlock/workflows/publish-app@84797957ed0ad1c0f4685e64f982bde16dba04cc
+        with:
+          app: ${{ inputs.app || vars.IRONFLOCK_APP_KEY }}
+          version: ${{ github.ref_name }}
+          branch: ${{ inputs.branch }}

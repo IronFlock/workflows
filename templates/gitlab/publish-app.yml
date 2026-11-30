@@ -1,0 +1,17 @@
+publish-ironflock-app:
+  stage: deploy
+  image: debian:bookworm-slim
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  id_tokens:
+    IRONFLOCK_ID_TOKEN:
+      aud: https://api.ironflock.com
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl gpgv
+    - |
+      set -eu
+      helper=$(mktemp)
+      trap 'rm -f "$helper"' EXIT
+      curl -fsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/IronFlock/workflows/84797957ed0ad1c0f4685e64f982bde16dba04cc/publish-app/publish.sh -o "$helper"
+      printf '%s  %s\n' '891e59c450f43b5274cfd6fd5e4c7e228b2d456840e2bafbcc4bf34abc373730' "$helper" | sha256sum -c -
+      IRONFLOCK_APP_VERSION="$CI_COMMIT_TAG" sh "$helper"
