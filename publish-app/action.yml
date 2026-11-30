@@ -1,0 +1,22 @@
+name: Publish an IronFlock app
+description: Verify the IronFlock CLI and build an app on its registered device
+inputs:
+  app:
+    description: IronFlock app key
+    required: true
+  version:
+    description: App version (defaults to the tag or branch name)
+    default: ${{ github.ref_name }}
+  branch:
+    description: Branch of the IronFlock app repository to build
+    required: false
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        IRONFLOCK_APP_KEY: ${{ inputs.app }}
+        IRONFLOCK_APP_VERSION: ${{ inputs.version }}
+        IRONFLOCK_APP_BRANCH: ${{ inputs.branch }}
+      run: sh "$ACTION_PATH/publish.sh"
