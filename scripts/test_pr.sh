@@ -232,9 +232,22 @@ git -C "$repo" commit -q -am "release x v1.2.4"
 echo 7 >"$STUB/pr"
 check "release: a second run on the same branch does not bump twice" 0 release patch x VERSION release.yml VERSION
 expect "release: still v1.2.4" test "$(git -C "$origin" show feat:VERSION)" = 1.2.4
-expect "release: no _write-version when already bumped" not_logged "just _write-version"
+expect "release: _write-version runs again with the same version" logged "just _write-version 1.2.4"
 expect "release: existing pull request retitled" logged "gh pr edit 7 --title release x v1.2.4"
 expect "release: no second pull request" not_logged "gh pr create"
+expect "release: nothing new to commit, no second release commit" test "$(git -C "$origin" log --format=%s feat | grep -c '^release x v1.2.4$')" = 1
+
+setup VERSION 1.2.3
+ci_tag v1.2.4
+echo 1.2.4 >"$repo/VERSION"
+echo pinned >"$repo/lock.txt"
+git -C "$repo" add lock.txt
+git -C "$repo" commit -q -am "release x v1.2.4"
+echo lock.txt >"$STUB/extra"
+echo 7 >"$STUB/pr"
+check "release: a second run refreshes a listed file the recipe writes" 0 release patch x VERSION release.yml VERSION lock.txt
+expect "release: the refreshed file is pushed" test "$(git -C "$origin" show feat:lock.txt | tail -1)" = x
+expect "release: still v1.2.4 after the refresh" test "$(git -C "$origin" show feat:VERSION)" = 1.2.4
 
 setup VERSION 1.2.3
 git -C "$repo" switch -q main

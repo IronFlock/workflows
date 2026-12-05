@@ -17,7 +17,8 @@
 #   pr.sh release <patch|minor|major> <name> <version-file> <workflow> <file>...
 #       a release pull request. The next version is computed from the version
 #       on origin/main (so a second run on the same branch does not bump twice)
-#       and written by `just _write-version <version>`. Only the listed files
+#       and written by `just _write-version <version>` on every run, so a run
+#       again refreshes what the recipe writes besides the version. Only the listed files
 #       are committed, as `release <name> v<version>`, on top of the work of the
 #       current feature branch, or on a new branch release/v<version> when run
 #       on an up-to-date main. The pull request merges automatically once the
@@ -319,10 +320,13 @@ cmd_release() {
   next=$(next_version "$level" "$base")
   tag="${TAG_PREFIX-v}$next"
   title="release $name $tag"
-  if [ "$(version "$vf")" != "$next" ]; then
-    just "${WRITE_VERSION:-_write-version}" "$next"
-    [ "$(version "$vf")" = "$next" ] || die "release: just ${WRITE_VERSION:-_write-version} $next left $vf at $(version "$vf")"
-  fi
+  # Every run writes the version, also a second run on a branch that holds it
+  # already: the recipe may refresh more than the version (the ai service pins
+  # the newest ai-plugins release in skills.lock.json), and a release pull
+  # request run again after such a release must carry it. The recipes write
+  # the same version idempotently (npm version --allow-same-version, printf).
+  just "${WRITE_VERSION:-_write-version}" "$next"
+  [ "$(version "$vf")" = "$next" ] || die "release: just ${WRITE_VERSION:-_write-version} $next left $vf at $(version "$vf")"
   echo "==> $title (main has $base)"
 
   if [ "$branch" = main ]; then
