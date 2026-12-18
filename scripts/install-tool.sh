@@ -29,7 +29,13 @@ for name in "$@"; do
   dir="$work/$name"
   mkdir -p "$dir"
   file="$dir/${url##*/}"
-  curl -fsSL --retry 3 --proto '=https' -o "$file" "$url"
+  download=(curl -fsSL --retry 3 --proto '=https' -o "$file")
+  status=$("${download[@]}" -w '%{http_code}' "$url") || {
+    rc=$?
+    # A cached GitHub release redirect can point to an expired signed URL.
+    [[ "$status" == 618 && "$url" == https://github.com/*/releases/download/* ]] || exit "$rc"
+    "${download[@]}" "$url?refresh=$(date +%s)"
+  }
   echo "$sha  $file" | sha256sum -c --quiet - || { echo "install-tool: checksum mismatch for $name $version" >&2; exit 1; }
   case "$file" in
     *.tar.gz | *.tgz) tar -xzf "$file" -C "$dir" ;;
