@@ -11,7 +11,8 @@ VERSION_FILE := "VERSION"
 # Every file _write-version changes; the release commit holds exactly these.
 VERSION_FILES := "VERSION"
 
-# Writes the version; called by pr.sh with the next version.
+# Writes the version; called by pr.sh with the next version on every run, so
+# it must also succeed when the file holds that version already.
 _write-version version:
     printf '%s\n' "{{version}}" > {{VERSION_FILE}}
 
